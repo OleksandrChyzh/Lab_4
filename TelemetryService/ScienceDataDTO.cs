@@ -1,17 +1,17 @@
-﻿namespace TelemetryService
+﻿namespace LibraryTelemetryService
 {
-    public class ScienceDataDTO
+    public class UserActivityDTO
     {
-        public decimal SpectralIntensity { get; set; }
-        public decimal GravitationalFieldValue { get; set; }
-        public double CurrentAltitude { get; set; }
-        public LocationDTO Location { get; set; } = null!;
+        public decimal ReadingProgress { get; set; } 
+        public decimal RatingGiven { get; set; } 
+        public double SessionDuration { get; set; } 
+        public BookDTO Book { get; set; } = null!;
     }
 
-    public class LocationDTO
+    public class BookDTO
     {
-        public double X { get; set; }
-        public double Y { get; set; }
-        public double Z { get; set; }
+        public string Title { get; set; } = null!;
+        public string Genre { get; set; } = null!;
+        public string Author { get; set; } = null!;
     }
 }

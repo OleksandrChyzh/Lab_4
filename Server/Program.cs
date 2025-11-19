@@ -27,7 +27,7 @@ app.MapControllers();
 
 app.UseEndpoints(endpoints =>
 {
-    endpoints.MapHub<TelemetryHub>("/telemetry");
+    endpoints.MapHub<LibraryTelemetryHub>("/libraryTelemetry");
 });
 
 app.Run();

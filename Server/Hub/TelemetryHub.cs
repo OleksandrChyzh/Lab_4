@@ -3,105 +3,91 @@ using Newtonsoft.Json;
 using System;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
+using System.Collections.Generic;
 
 namespace Server
 {
-    public class TelemetryHub : Hub
+    public class LibraryTelemetryHub : Hub
     {
-        // Create a subject to push telemetry data into
-        private static readonly ISubject<TelemetryData> _telemetrySubject = new Subject<TelemetryData>();
+        private static readonly ISubject<UserActivityData> _activitySubject = new Subject<UserActivityData>();
 
-        public TelemetryHub()
+        public LibraryTelemetryHub() { }
+
+        static LibraryTelemetryHub()
         {
-        }
+            _activitySubject
+                .Where(IsBrowsing)
+                .Subscribe(HandleBrowsing);
 
-        static TelemetryHub()
-        {
-            // Космічний корабель
-            _telemetrySubject
-                .Where(IsSpacecraft)
-                .Subscribe(HandleSpacecraft);
+            _activitySubject
+                .Where(IsReading)
+                .Select(data => $"{data.Book.Title} — {data.ReadingProgress}%")
+                .Subscribe(msg => Console.WriteLine($"📖 Reading Info: {msg}"));
 
-            // Астероїд
-            _telemetrySubject
-                .Where(IsAsteroid)
-                .Subscribe(HandleAsteroid);
+            _activitySubject
+                .Where(IsRating)
+                .Buffer(3)
+                .Subscribe(batch =>
+                {
+                    Console.WriteLine("⭐ Ratings batch:");
+                    foreach (var data in batch)
+                        Console.WriteLine($"   {data.Book.Title} — {data.RatingGiven}/5");
+                });
 
-            // Зірка
-            _telemetrySubject
-                .Where(IsStar)
-                .Subscribe(HandleStar);
-
-            // Інша умова
-            _telemetrySubject
-                .Where(IsUnknown)
+            _activitySubject
+                .Where(IsOther)
+                .Skip(2)
                 .Subscribe(HandleOther);
+
+            _activitySubject
+                .Where(IsBrowsing)
+                .Take(5)
+                .Subscribe(data => Console.WriteLine($"👀 Browsed (Take 5): {data.Book.Title}"));
+
+            var ratings = _activitySubject.Where(IsRating);
+            var readings = _activitySubject.Where(IsReading);
+
+            ratings.Merge(readings)
+                   .Subscribe(data => Console.WriteLine($"🔀 Merged Stream: {data.Book.Title}"));
         }
 
-        private static bool IsStar(TelemetryData data)
-        {
-            return data.SpectralIntensity > 1000 && data.GravitationalFieldValue > 100M && data.CurrentAltitude > 10000;
-        }
+        private static bool IsBrowsing(UserActivityData data)
+            => data.ReadingProgress == 0 && data.RatingGiven == 0 && data.SessionDuration < 10;
 
-        private static bool IsAsteroid(TelemetryData data)
-        {
-            return data.SpectralIntensity > 30 && data.SpectralIntensity < 70 && data.GravitationalFieldValue < 2.0M && data.CurrentAltitude > 500;
-        }
+        private static bool IsReading(UserActivityData data)
+            => data.ReadingProgress > 0 && data.ReadingProgress < 100 && data.RatingGiven == 0;
 
-        private static bool IsSpacecraft (TelemetryData data)
-        {
-            return data.SpectralIntensity > 80 && Math.Abs(data.GravitationalFieldValue - 9.8M) < 1.0M && data.CurrentAltitude < 300;
-        }
+        private static bool IsRating(UserActivityData data)
+            => data.RatingGiven > 0;
 
-        private static bool IsUnknown(TelemetryData data) => !IsStar(data) && !IsAsteroid(data) && !IsSpacecraft(data);
-
+        private static bool IsOther(UserActivityData data)
+            => !IsBrowsing(data) && !IsReading(data) && !IsRating(data);
 
         public async Task ProcessMessage(string message)
         {
-            var telemetryData = JsonConvert.DeserializeObject<TelemetryData>(message);
-            _telemetrySubject.OnNext(telemetryData);
+            var activityData = JsonConvert.DeserializeObject<UserActivityData>(message);
+            _activitySubject.OnNext(activityData);
         }
 
-        private static void HandleSpacecraft(TelemetryData data)
-        {
-            Console.WriteLine($"Another spaceship has been detected {data.Location}");
-        }
+        private static void HandleBrowsing(UserActivityData data)
+            => Console.WriteLine($"👀 User viewed '{data.Book.Title}' by {data.Book.Author}");
 
-        private static void HandleAsteroid(TelemetryData data)
-        {
-            Console.WriteLine($"An asteroid has been detected {data.Location}");
-        }
-
-        private static void HandleStar(TelemetryData data)
-        {
-            Console.WriteLine($"A star has been detecte {data.Location}");
-        }
-
-        private static void HandleOther(TelemetryData data)
-        {
-            Console.WriteLine($"An unidentified object has been detected {data.Location}");
-        }
+        private static void HandleOther(UserActivityData data)
+            => Console.WriteLine($"💾 '{data.Book.Title}' added to favorites or other action");
     }
 
-
-    public class TelemetryData
+    public class UserActivityData
     {
-        public decimal SpectralIntensity { get; set; }
-        public decimal GravitationalFieldValue { get; set; }
-        public double CurrentAltitude { get; set; }
-        public LocationDTO Location { get; set; } = null!;
+        public decimal ReadingProgress { get; set; }
+        public decimal RatingGiven { get; set; }
+        public double SessionDuration { get; set; }
+        public BookDTO Book { get; set; } = null!;
     }
 
-    public class LocationDTO
+    public class BookDTO
     {
-        public double X { get; set; }
-        public double Y { get; set; }
-        public double Z { get; set; }
-
-        public override string ToString()
-        {
-            return $"X: {X}, Y: {Y}, Z: {Z}";
-        }
+        public string Title { get; set; } = null!;
+        public string Genre { get; set; } = null!;
+        public string Author { get; set; } = null!;
     }
 }
-

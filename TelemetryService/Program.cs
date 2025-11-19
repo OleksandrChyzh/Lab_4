@@ -1,10 +1,10 @@
-﻿using TelemetryService;
+﻿using LibraryTelemetryService;
 
 class Program
 {
     static async Task Main(string[] args)
     {
-        var telemetryClient = new SpaceTelemetryClient();
+        var telemetryClient = new LibraryTelemetryClient();
 
         telemetryClient.InitializeConnection();
         await telemetryClient.StartConnectionAsync();

@@ -1,19 +1,19 @@
 ﻿using Microsoft.AspNetCore.SignalR.Client;
 using Newtonsoft.Json;
 
-namespace TelemetryService
+namespace LibraryTelemetryService
 {
-    public class SpaceTelemetryClient
+    public class LibraryTelemetryClient
     {
         private HubConnection hubConnection;
         private Random random = new Random();
 
         public void InitializeConnection()
         {
-            Console.WriteLine("Initializing connection to SignalR Hub...");
+            Console.WriteLine("Initializing connection to Library Hub...");
 
             hubConnection = new HubConnectionBuilder()
-                .WithUrl("http://localhost:5000/telemetry")
+                .WithUrl("http://localhost:5000/libraryTelemetry")
                 .Build();
 
             hubConnection.On<string>("ReceiveMessage", (message) =>
@@ -38,69 +38,72 @@ namespace TelemetryService
         {
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
 
-            Console.WriteLine("Press any key to stop sending messages...");
+            Console.WriteLine("Press any key to stop sending user activity...");
             while (!Console.KeyAvailable)
             {
                 await timer.WaitForNextTickAsync();
 
-                if (random.NextDouble() < 0.7) // 70% probability
+                if (random.NextDouble() < 0.7) 
                 {
-                    var telemetryData = GenerateTelemetryData();
-                    var telemetryJson = JsonConvert.SerializeObject(telemetryData);
-                    await hubConnection.InvokeAsync("ProcessMessage", telemetryJson);
+                    var activity = GenerateUserActivity();
+                    var json = JsonConvert.SerializeObject(activity);
+                    await hubConnection.InvokeAsync("ProcessMessage", json);
                 }
             }
         }
 
-        private ScienceDataDTO GenerateTelemetryData()
+        private UserActivityDTO GenerateUserActivity()
         {
-            var location = new LocationDTO
+            var books = new[]
             {
-                X = random.NextDouble() * 1000 - 500,  // -500 до 500
-                Y = random.NextDouble() * 1000 - 500,  // -500 до 500
-                Z = random.NextDouble() * 1000 - 500   // -500 до 500
+                new BookDTO { Title = "Dune", Genre = "Sci-Fi", Author = "Frank Herbert" },
+                new BookDTO { Title = "Pride and Prejudice", Genre = "Romance", Author = "Jane Austen" },
+                new BookDTO { Title = "1984", Genre = "Dystopian", Author = "George Orwell" },
+                new BookDTO { Title = "The Hobbit", Genre = "Fantasy", Author = "J.R.R. Tolkien" }
             };
 
-            int objectTypeChoice = random.Next(0, 100);
+            var book = books[random.Next(books.Length)];
 
-            if (objectTypeChoice < 25) // Космічний корабель
+            int activityType = random.Next(0, 100);
+
+            if (activityType < 25) 
             {
-                return new ScienceDataDTO
+                return new UserActivityDTO
                 {
-                    Location = location,
-                    SpectralIntensity = (decimal)(random.NextDouble() * 10 + 70),
-                    GravitationalFieldValue = (decimal)(random.NextDouble() * 2 + 8.6),
-                    CurrentAltitude = random.NextDouble() * 300
+                    Book = book,
+                    ReadingProgress = 0,
+                    RatingGiven = 0,
+                    SessionDuration = random.NextDouble() * 5
                 };
             }
-            else if (objectTypeChoice < 50) // Астероїд
+            else if (activityType < 50) 
             {
-                return new ScienceDataDTO
+                return new UserActivityDTO
                 {
-                    Location = location,
-                    SpectralIntensity = (decimal)(random.NextDouble() * 40 + 30),
-                    GravitationalFieldValue = (decimal)(random.NextDouble() * 2),
-                    CurrentAltitude = random.NextDouble() * 3000 + 500
+                    Book = book,
+                    ReadingProgress = (decimal)(random.NextDouble() * 100),
+                    RatingGiven = 0,
+                    SessionDuration = random.NextDouble() * 60
                 };
             }
-            else if (objectTypeChoice < 75) // Зірка
+            else if (activityType < 75) 
             {
-                return new ScienceDataDTO
+                return new UserActivityDTO
                 {
-                    Location = location,
-                    SpectralIntensity = (decimal)(random.NextDouble() * 1000 + 1000),
-                    GravitationalFieldValue = (decimal)(random.NextDouble() * 1000 + 100),
-                    CurrentAltitude = random.NextDouble() * 50000 + 10000
+                    Book = book,
+                    ReadingProgress = 100,
+                    RatingGiven = random.Next(1, 6),
+                    SessionDuration = random.NextDouble() * 10
                 };
             }
-            else // Неопізнане
+            else 
             {
-                return new ScienceDataDTO
+                return new UserActivityDTO
                 {
-                    Location = location,
-                    SpectralIntensity = (decimal)(random.NextDouble() * 100),
-                    GravitationalFieldValue = (decimal)(random.NextDouble() * 100),
-                    CurrentAltitude = random.NextDouble() * 5000
+                    Book = book,
+                    ReadingProgress = 0,
+                    RatingGiven = 0,
+                    SessionDuration = 0.5
                 };
             }
         }
